@@ -580,9 +580,36 @@ def plot_task_clustering(
 
 
 # ── Brain parcels and surfaces ─────────────────────────────────────────────
+# Index i of the Schaefer-100 17Networks parcel order -> the same parcel's
+# index in the 7Networks order (identical parcels, matched by centroid in
+# the FSL MNI152 2 mm maps). The HCP data (Lynn et al., 2021) are in the
+# 17Networks order, although their information.mat lists 7Networks
+# blocks: each parcel's left-right homotopic partner ranks 2nd in
+# correlation under this order but 16th under the 7Networks one. The
+# nilearn labels and the brainspace surface atlas are in the 7Networks
+# order, so per-parcel arrays of the data are mapped through this before
+# meeting either.
+SCHAEFER100_17N_TO_7N = np.array([
+    1, 3, 4, 7, 2, 5, 8, 13, 14, 9, 10, 11, 12, 15, 6, 17, 16, 18, 20, 22,
+    23, 24, 25, 28, 29, 26, 27, 30, 31, 32, 33, 34, 21, 44, 35, 19, 36, 47, 49, 43,
+    37, 38, 40, 45, 46, 41, 42, 48, 0, 39, 51, 53, 56, 54, 55, 57, 62, 63, 64, 65,
+    58, 59, 60, 61, 52, 66, 69, 67, 70, 72, 74, 75, 76, 77, 80, 84, 87, 78, 79, 68,
+    83, 71, 90, 81, 85, 82, 86, 88, 89, 97, 99, 95, 96, 93, 94, 98, 50, 91, 92, 73,
+])  # fmt: skip
+
+
+def to_atlas_order(parcel_values):
+    """Per-parcel values in the data's (17Networks) order -> the atlas's
+    7Networks order."""
+    parcel_values = np.asarray(parcel_values)
+    atlas_values = np.empty_like(parcel_values)
+    atlas_values[SCHAEFER100_17N_TO_7N] = parcel_values
+    return atlas_values
+
+
 def yeo_networks():
-    """Yeo network index of each Schaefer parcel and the network names,
-    in order of first appearance."""
+    """Yeo network index of each parcel, in the data's parcel order, and
+    the network names, in order of first appearance in the atlas."""
     from nilearn.datasets import fetch_atlas_schaefer_2018
 
     atlas = fetch_atlas_schaefer_2018(n_rois=100, yeo_networks=7, verbose=0)
@@ -593,7 +620,7 @@ def yeo_networks():
     )
     unique = names[np.sort(np.unique(names, return_index=True)[1])]
     to_id = {name: i for i, name in enumerate(unique)}
-    return np.array([to_id[name] for name in names]), unique
+    return np.array([to_id[name] for name in names[SCHAEFER100_17N_TO_7N]]), unique
 
 
 def network_profile(cluster_inds, network_ids, num_networks=7):
@@ -641,12 +668,14 @@ def brain_surfaces():
 
 def write_surface_views(surfaces, parcel_values, name, out_dirs, **kwargs):
     """Render the lateral and medial views of both hemispheres colored by
-    parcel_values, as out_dir/<name><hemisphere>_<view>.{png,pdf}."""
+    parcel_values (in the data's parcel order), as
+    out_dir/<name><hemisphere>_<view>.{png,pdf}."""
     import plotly.io as pio
 
     from .analyzer.brain_visualization import create_surf_plot
 
     lh, rh, latlas, ratlas = surfaces
+    parcel_values = to_atlas_order(parcel_values)
     for out_dir in out_dirs:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
     for hemisphere, surface, atlas in [

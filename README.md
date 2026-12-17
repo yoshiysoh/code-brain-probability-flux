@@ -89,6 +89,10 @@ attributes. Rerunning a script writes to a new directory
 The parcel labels of the Schaefer et al. (2018) parcellation[^schaefer],
 which assign each parcel to a Yeo network, are downloaded by nilearn
 (`fetch_atlas_schaefer_2018`) on first use and cached in `~/nilearn_data`.
+The HCP recordings list their parcels in the Schaefer 17-network order,
+while these labels and the surface atlas are in the 7-network order, so
+`plotting.SCHAEFER100_17N_TO_7N` maps each parcel to its 7-network index
+before it is labeled or drawn.
 
 ## Generating the data
 
@@ -255,6 +259,15 @@ gradient-descent (Glauber) couplings within 2e-8.
 The panels are drawn in Helvetica if matplotlib finds it, and otherwise in
 Arial (from `mscorefonts`); the line rendering also depends on the
 matplotlib version.
+
+## Changes
+
+- **v1.1.1:** fixes the parcel order of the HCP data (the v1.1.0 release
+  was tagged before this fix and does not contain it). The data are in the
+  Schaefer 17-network order but were labeled and drawn in the 7-network
+  order, which affected Fig. 1c,e and Figs. S3, S4, S19 and S20.
+  `data/aggregates.h5` (the `yeo7` setting only) and these panels are
+  regenerated; every other dataset and panel is unchanged.
 
 ## Citation
 
