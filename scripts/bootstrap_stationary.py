@@ -1,7 +1,8 @@
-"""Bootstrap the empirical state distribution of each task (fig-s09).
+"""Bootstrap the empirical state distribution of each task (fig. S10).
 
-The binarized time points of each task are resampled with replacement
-and the distribution over the 2^N states is recomputed.
+The visited states of each task are resampled with replacement and the
+distribution over the 2^N states is recomputed, weighted by the time
+spent in each state (as the point estimate).
 
 Reads the HCP recordings (data/HCP_data_task/) and writes
 data/<YYYY-MM-DD>/stationary_bootstrap.h5 with
@@ -20,7 +21,7 @@ import numpy as np
 
 matplotlib.use("Agg")
 
-import brain_probability_flux.plotting as bpp
+import brain_probability_flux.plots as bpp
 from brain_probability_flux.provenance import (
     run_dir,
     write_provenance,
@@ -42,12 +43,17 @@ def main(seed: int) -> None:
         pfa.trajectories_to_flux(k, progress_message=False)
         # +/-1 trajectory -> state index
         states = ((pfa.trajectories_task + 1) // 2).astype(int) @ powers
+        # dwell time in each visited state: the same time-weighted estimator
+        # as the point estimate (waiting time / total time), not the number
+        # of visits
+        dwell = pfa.dts_task
         n = len(states)
         for b in range(NUM_REALIZATIONS):
-            counts = np.bincount(
-                states[rng.integers(0, n, size=n)], minlength=num_states
-            ).astype(float)
-            probability_boot[k, b] = counts / counts.sum()
+            idx = rng.integers(0, n, size=n)
+            weights = np.bincount(
+                states[idx], weights=dwell[idx], minlength=num_states
+            )
+            probability_boot[k, b] = weights / weights.sum()
 
     out = run_dir() / "stationary_bootstrap.h5"
     with h5py.File(out, "w-") as f:

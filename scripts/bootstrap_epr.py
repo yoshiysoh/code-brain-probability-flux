@@ -23,7 +23,7 @@ import numpy as np
 
 matplotlib.use("Agg")
 
-import brain_probability_flux.plotting as bpp
+import brain_probability_flux.plots as bpp
 from brain_probability_flux.analyzer import PFA
 from brain_probability_flux.analyzer import (
     hierarchical_clustering as hc,

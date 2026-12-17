@@ -6,11 +6,11 @@ couplings are re-inferred with a spin-independent rate constant A (SI) and
 a spin-dependent A_k (SD); the stationary flux of each fitted model is
 compared with the observed flux.
 
-arrhenius : least squares (fig-s12)
+arrhenius : least squares (fig. S11)
 glauber   : gradient descent (5000 steps, learning rate 0.01) with A fixed
             at twice the 99th percentile of the resampled rates (SI), and
             A_k scaled from the point estimate by the same factor (SD)
-            (fig-s13)
+            (fig. S12)
 
 Reads the HCP recordings (data/HCP_data_task/) and data/inferred_networks.h5
 and writes data/<YYYY-MM-DD>/rate_constant_bootstrap.h5 with groups
@@ -39,7 +39,7 @@ from scipy import stats
 
 matplotlib.use("Agg")
 
-import brain_probability_flux.plotting as bpp
+import brain_probability_flux.plots as bpp
 from brain_probability_flux.analyzer import (
     transition_rate_to_network_parameters_lstsq,
     transition_rate_to_network_parameters_lstsq_spindep,

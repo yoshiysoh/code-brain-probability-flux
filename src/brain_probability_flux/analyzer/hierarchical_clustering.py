@@ -1,6 +1,9 @@
+import re
+
 import colorcet as cc
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
 import numpy as np
 import seaborn as sns
 from scipy import cluster
@@ -101,16 +104,23 @@ def _clustermap_layout(g, ax):
     g.figure.subplots_adjust(
         left=_new_left, right=_new_right, bottom=_new_bottom, top=_new_top
     )
+    # Bottom half a line above the row dendrogram, so that the lowest tick
+    # label (centred on the colorbar's end) does not reach into it.
     _col_d_bot = g.ax_col_dendrogram.get_position().y0
+    _col_d_bot += 0.6 * plt.rcParams["font.size"] / 72 / _fh
     g.ax_cbar.set_position(
         [_new_left, _col_d_bot, _cb0.width, _cb_top - _col_d_bot]
     )
-    g.ax_cbar.tick_params(labelsize=5)
-    g.ax_cbar.yaxis.label.set_size(5)
 
 
 def _seaborn_clustermap(data, **kwargs):
-    """sns.clustermap with constrained_layout off (it calls tight_layout)."""
+    """sns.clustermap with constrained_layout off (it calls tight_layout).
+
+    The dendrograms take 30% (seaborn: 20%) of the figure, so that the
+    top-left corner holds the colorbar, long enough for its label, with its
+    tick labels.
+    """
+    kwargs.setdefault("dendrogram_ratio", 0.3)
     use_cl = plt.rcParams["figure.constrained_layout.use"]
     plt.rcParams["figure.constrained_layout.use"] = False
     try:
@@ -139,9 +149,12 @@ def plot_clustermap(
     return_linkage_matrices=False,
     nan_to_zero=False,
     figsize=None,
+    dendrogram_ratio=0.3,
 ):
     """Clustered heat map of the similarity between the columns of data.
 
+    dendrogram_ratio: the dendrograms' share of the figure, which also
+    sets the length of the colorbar in the top-left corner.
     Returns (seaborn ClusterGrid, heat-map axes[, linkage matrix]).
     """
     corr, Z = linkage_matrix(
@@ -156,6 +169,7 @@ def plot_clustermap(
         vmax=1,
         cbar_kws={"label": cbar_label},
         figsize=figsize,
+        dendrogram_ratio=dendrogram_ratio,
     )
     ax = g.ax_heatmap
     _clear_heatmap_ticks(ax, ax_label, ax_label)
@@ -255,7 +269,7 @@ def plot_dendrogram(
             label="Threshold",
         )
         if draw_threshold_legend:
-            ax.legend(frameon=False, fontsize=5)
+            ax.legend(frameon=False)
     if return_dn:
         return fig, ax, dn
     else:
@@ -298,9 +312,14 @@ def plot_hierarchical_data(
     ax_ylabel=None,
     cbar_label=None,
     figsize=(6.4, 6.4),
+    cbar_unit=None,
+    dendrogram_ratio=0.35,
 ):
     """
     Create hierarchical data matrix.
+
+    The colour-bar label is "cbar_label (10^n cbar_unit)": the power of
+    ten and the unit in parentheses, with no times sign.
 
     Parameters
     ----------
@@ -343,9 +362,30 @@ def plot_hierarchical_data(
         vmin=vmin,
         vmax=vmax,
         figsize=figsize,
+        # a wider corner than the clustermaps': the colorbar carries a
+        # label (or a x10^n factor) beside its tick labels
+        dendrogram_ratio=dendrogram_ratio,
     )
     ax = g.ax_heatmap
     _clear_heatmap_ticks(ax, ax_xlabel, ax_ylabel)
-    ax.collections[0].colorbar.set_label(cbar_label)
+    colorbar = ax.collections[0].colorbar
+    # Small values as "-2.5" with the x10^-3 factor in the colorbar label
+    # (not as matplotlib's offset text, which sticks out of the figure), so
+    # that the tick labels fit the corner next to the colorbar.
+    formatter = mticker.ScalarFormatter(useMathText=True)
+    formatter.set_powerlimits((-2, 2))
+    colorbar.ax.yaxis.set_major_formatter(formatter)
+    formatter.set_locs(colorbar.ax.get_yticks())
+    factor = formatter.get_offset()
+    colorbar.ax.yaxis.get_offset_text().set_visible(False)
+    # "Quantity (10^n unit)": the power of ten without a times sign
+    power = re.sub(r"\\times\s*", "", factor).strip() if factor else ""
+    unit = " ".join(x for x in (power, cbar_unit) if x)
+    if cbar_label and unit:
+        # break before the parenthesis, not inside it, on the short bar
+        cbar_label = f"{cbar_label}\n({unit})"
+    elif unit:
+        cbar_label = unit
+    colorbar.set_label(cbar_label)
     _clustermap_layout(g, ax)
     return g, ax

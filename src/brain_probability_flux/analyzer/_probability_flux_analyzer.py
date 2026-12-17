@@ -495,7 +495,7 @@ class PFA:
 
     def perform_PCA(self):
         # pca
-        """PCA of the parcel z scores (fig-s02)."""
+        """PCA of the parcel z scores (fig. S2)."""
         pca = PCA(svd_solver="full")
         pca.fit(self.zscore)
         vectors = pca.components_
@@ -822,14 +822,12 @@ class PFA:
             label_pos[1] * xy[1],
             f"${as_sci(unit, 0)}$",
             color="white",
-            fontsize=6,
         )
         ax.text(
             label_pos[2] * xy[0],
             label_pos[3] * xy[1],
             "$\\mathrm{{s}}^{{-1}}$",
             color="white",
-            fontsize=6,
         )
         return ax
 
@@ -1390,17 +1388,14 @@ class PFA:
         )
 
         arrows = []
+        labels = []
         for i, (x, y) in enumerate(biplot_vector):
             arrows.append(mpl.patches.Arrow(0, 0, x, y, width=5 * width))
-            ax.text(
-                x,
-                y,
-                f"{i + 1}",
-                rotation=np.rad2deg(angle[i]) - 90,
-                rotation_mode="anchor",
-                va="bottom",
-                ha="center",
-            )
+            labels.append(_tip_label(ax, f"{i + 1}", x, y, angle[i]))
+        # kept so that callers can separate them again once the figure's
+        # layout is final (separate_tip_labels)
+        self.biplot_labels = (labels, angle, np.hypot(*biplot_vector.T))
+        separate_tip_labels(ax, *self.biplot_labels)
         arrows = mpl.collections.PatchCollection(arrows)
         arrows.set_facecolor(self.biplot_color)
         arrows.set_edgecolor(None)
@@ -1490,3 +1485,95 @@ class PFA:
     def plot_hypercubic_traffic_on_pca(self, scale=None, **kwargs):
         """Draw the traffic of each hypercube edge in WPCA space."""
         return self._plot_hypercubic_arrow_on_pca("traffic", scale, **kwargs)
+
+
+def _tip_alignment(angle):
+    """(ha, va) that put a label on the far side of a point, seen from a
+    direction `angle`."""
+    c, s = np.cos(angle), np.sin(angle)
+    ha = "left" if c > 0.38 else "right" if c < -0.38 else "center"
+    va = "bottom" if s > 0.38 else "top" if s < -0.38 else "center"
+    return ha, va
+
+
+def _tip_label(ax, text, x, y, angle, offset_pt=1.5):
+    """Upright label just beyond an arrow tip at (x, y)."""
+    ha, va = _tip_alignment(angle)
+    return ax.annotate(
+        text,
+        (x, y),
+        xytext=(offset_pt * np.cos(angle), offset_pt * np.sin(angle)),
+        textcoords="offset points",
+        ha=ha,
+        va=va,
+    )
+
+
+def separate_tip_labels(ax, labels, angle, length, offset_pt=1.5):
+    """Place the arrow-tip labels: longest arrow first, each label at the
+    first spot around its tip that overlaps no placed label, no arrow and
+    no axes edge, starting in the arrow's direction, turning away from it
+    in 30-degree steps and then moving outwards. If no spot is free, the
+    one with the fewest collisions is kept."""
+    fig = ax.figure
+    fig.canvas.draw()  # final layout, so that the tips stay where they are
+    renderer = fig.canvas.get_renderer()
+    pad = 0.2 * labels[0].get_fontsize() * fig.dpi / 72
+    frame = ax.get_window_extent(renderer)
+    # points along every arrow (origin to tip), in display coordinates
+    steps = np.linspace(0.0, 0.97, 25)[:, None]
+    arrow_points = np.concatenate(
+        [
+            ax.transData.transform(steps * np.asarray(label.xy)[None, :])
+            for label in labels
+        ]
+    )
+    turns = np.deg2rad(
+        [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180]
+    )
+
+    def collisions(box, placed):
+        hits = sum(box.overlaps(other) for other in placed)
+        hits += int(
+            np.count_nonzero(
+                (arrow_points[:, 0] > box.x0)
+                & (arrow_points[:, 0] < box.x1)
+                & (arrow_points[:, 1] > box.y0)
+                & (arrow_points[:, 1] < box.y1)
+            )
+            > 0
+        )
+        inside = (
+            box.x0 >= frame.x0
+            and box.x1 <= frame.x1
+            and box.y0 >= frame.y0
+            and box.y1 <= frame.y1
+        )
+        return hits + (0 if inside else 10)
+
+    def place(label, direction, distance):
+        ha, va = _tip_alignment(direction)
+        label.set_horizontalalignment(ha)
+        label.set_verticalalignment(va)
+        label.xyann = (
+            distance * np.cos(direction),
+            distance * np.sin(direction),
+        )
+
+    placed = []
+    for k in np.argsort(length)[::-1]:
+        label = labels[k]
+        best = None
+        for distance in offset_pt * np.array([1, 2, 3, 4, 6, 8, 10]):
+            for turn in turns:
+                place(label, angle[k] + turn, distance)
+                box = label.get_window_extent(renderer).padded(pad)
+                score = collisions(box, placed)
+                if best is None or score < best[0]:
+                    best = (score, angle[k] + turn, distance)
+                if score == 0:
+                    break
+            if best[0] == 0:
+                break
+        place(label, best[1], best[2])
+        placed.append(label.get_window_extent(renderer).padded(pad))

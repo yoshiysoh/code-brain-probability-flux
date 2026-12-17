@@ -24,7 +24,7 @@ from tqdm import tqdm
 
 matplotlib.use("Agg")
 
-import brain_probability_flux.plotting as bpp
+import brain_probability_flux.plots as bpp
 from brain_probability_flux.analyzer import (
     transition_rate_to_network_parameters_lstsq,
     transition_rate_to_network_parameters_lstsq_glauber,

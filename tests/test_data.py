@@ -8,7 +8,7 @@ import hashlib
 
 import pytest
 
-from brain_probability_flux.plotting import DATA_DIR
+from brain_probability_flux.plots import DATA_DIR
 
 MANIFEST = DATA_DIR / "SHA256SUMS"
 

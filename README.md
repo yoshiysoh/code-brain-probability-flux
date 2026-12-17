@@ -50,11 +50,11 @@ src/brain_probability_flux/  analysis package
                              production), clustering, network inference
   dina/                      kinetic Ising model: rates, stationary state,
                              fluxes; network plots
-  plotting.py                loaders of data/ and panel layouts shared by
+  plots.py                   loaders of data/ and panel layouts shared by
                              the notebooks
   provenance.py              run directories and provenance attributes
 scripts/                     data generation
-notebook/                    one notebook per figure (read data/, write
+notebooks/                   one notebook per figure (read data/, write
                              figures/)
 data/                        group-level results behind every panel (HDF5)
                              and their SHA-256 hashes
@@ -91,7 +91,7 @@ which assign each parcel to a Yeo network, are downloaded by nilearn
 (`fetch_atlas_schaefer_2018`) on first use and cached in `~/nilearn_data`.
 The HCP recordings list their parcels in the Schaefer 17-network order,
 while these labels and the surface atlas are in the 7-network order, so
-`plotting.SCHAEFER100_17N_TO_7N` maps each parcel to its 7-network index
+`plots.SCHAEFER100_17N_TO_7N` maps each parcel to its 7-network index
 before it is labeled or drawn.
 
 ## Generating the data
@@ -121,17 +121,17 @@ for an AMD Ryzen 9 7950X with 16 threads.
   directory)
 - **Contents:** one group per model, each with `beta_J` (8, 7, 7),
   `beta_h` (8, 7), `rate_const` and the final loss or residuals:
-  `arrhenius` (least squares, fig-04), `arrhenius_spindep` (fig-s12),
-  `glauber` (gradient descent, fig-s08, fig-s11, fig-s13, fig-s24), `glauber_spindep`
-  (fig-s13) and `shared_network` (one network for all tasks, fig-s15,
-  fig-s16).
+  `arrhenius` (least squares, fig-04), `arrhenius_spindep` (fig-s11),
+  `glauber` (gradient descent, fig-s08, fig-s09, fig-s12, fig-s24), `glauber_spindep`
+  (fig-s12) and `shared_network` (one network for all tasks, fig-s14,
+  fig-s15).
 - **Runtime:** 1 min
 
 ### `data/inference_bootstrap.h5`
 - **Command:** `python scripts/bootstrap_inference.py --seed 42`
 - **Contents:** `arrhenius/beta_J` and `glauber/beta_J` (8, 100, 7, 7),
   the couplings re-inferred from 100 resamples of the transitions of each
-  task (fig-05, fig-s09).
+  task (fig-05, fig-s10).
 - **Runtime:** 1 min
 
 ### `data/epr_bootstrap.h5`
@@ -139,26 +139,27 @@ for an AMD Ryzen 9 7950X with 16 threads.
 - **Contents:** `num_clusters` (2 to 10), `thresholds`, and `eprs` and
   `frac_observed_transitions` (9, 8, 100): the entropy production rate
   (nats/s) and the fraction of observed transitions of 100 resamples per
-  task (fig-s17).
+  task (fig-s16).
 - **Runtime:** 4 min
 
 ### `data/asymmetry_bootstrap.h5`
 - **Command:** `python scripts/bootstrap_asymmetry.py --seed 42`
 - **Contents:** `num_clusters` (4, 5, 6), `ratio` (3, 8) and `ratio_boot`
   (3, 8, 100): the ratio of the Frobenius norms of the antisymmetric and
-  symmetric couplings and its bootstrap (fig-s14).
+  symmetric couplings and its bootstrap (fig-s13).
 - **Runtime:** 1 min
 
 ### `data/stationary_bootstrap.h5`
 - **Command:** `python scripts/bootstrap_stationary.py --seed 42`
 - **Contents:** `probability_boot` (8, 200, 128), the state distribution of
-  200 resamples of the time points of each task (fig-s09).
+  200 resamples of the visited states of each task, each weighted by the
+  time spent in it, as the point estimate is (fig-s10).
 - **Runtime:** 1 min
 
 ### `data/rate_constant_bootstrap.h5`
 - **Command:** `python scripts/bootstrap_rate_constants.py --seed 42`
   (also reads `data/inferred_networks.h5`)
-- **Contents:** groups `arrhenius` (fig-s12) and `glauber` (fig-s13),
+- **Contents:** groups `arrhenius` (fig-s11) and `glauber` (fig-s12),
   each with the spin-dependent rate constants `A_sd` (8, 7, 100) and, for
   the spin-independent (`SI`) and spin-dependent (`SD`) fits, the
   correlation `r_<fit>` and squared error `loss_<fit>` (8, 100) between
@@ -184,53 +185,52 @@ This takes about 20 min with 16 threads.
 
 ## Reproducing the figures
 
-`figures/` holds the panels of every figure, without panel labels, as PDF
-and SVG. Each figure has an ID, which names its notebook and its directory
-in `figures/`: `fig-01` to `fig-06` are Figs. 1–6, `fig-s01` to `fig-s10`
-are Extended Data Figs. 1–10, and `fig-s11` to `fig-s24` are
-Supplementary Figs. 1–14.
+`figures/` holds the panels of every figure, without panel labels, as PDF,
+SVG and PNG. Each figure has an ID, which names its notebook and its
+directory in `figures/`: `fig-01` to `fig-06` are Figs. 1–6 of the paper,
+and `fig-s01` to `fig-s24` are Figs. S1–S24 of its Supplemental Material.
 
-Each notebook in `notebook/` writes the panels of one figure to
+Each notebook in `notebooks/` writes the panels of one figure to
 `figures/<ID>/` as SVG, PDF and PNG. Run one with
-`jupyter nbconvert --to notebook --execute notebook/<figure>.ipynb`, from
+`jupyter nbconvert --to notebook --execute notebooks/<figure>.ipynb`, from
 the repository root. The notebooks read `data/`; to plot a fresh run, set
 `DATA_DIR` in the first cell to its run directory.
 
 | Figure | ID | Panels | Notebook or script | Output in `figures/` |
 |---|---|---|---|---|
-| Fig. 1 | `fig-01` | a–e | `notebook/fig-01.ipynb` | `fig-01/a–e` |
+| Fig. 1 | `fig-01` | a–e | `notebooks/fig-01.ipynb` | `fig-01/a–e` |
 | Fig. 1 | `fig-01` | f–h | `scripts/hcp_example_panels.py` (needs HCP) | `fig-01/f–h` |
-| Fig. 2 | `fig-02` | all | `notebook/fig-02.ipynb` | `fig-02/fig-02` |
-| Fig. 3 | `fig-03` | a–d | `notebook/fig-03.ipynb` | `fig-03/a–d` |
-| Fig. 4 | `fig-04` | a–i | `notebook/fig-04.ipynb` | `fig-04/a–i` |
-| Fig. 5 | `fig-05` | a–f | `notebook/fig-05.ipynb` | `fig-05/a–f` |
-| Fig. 6 | `fig-06` | all | `notebook/fig-06.ipynb` | `fig-06/fig-06` |
-| Extended Data Fig. 1 | `fig-s01` | all | `notebook/fig-s01.ipynb` | `fig-s01/fig-s01` |
-| Extended Data Fig. 2 | `fig-s02` | all | `notebook/fig-s02.ipynb` | `fig-s02/fig-s02` |
-| Extended Data Fig. 3 | `fig-s03` | all | `notebook/fig-s03.ipynb` | `fig-s03/fig-s03` |
-| Extended Data Fig. 4 | `fig-s04` | a–l | `notebook/fig-s04.ipynb` | `fig-s04/a–l` |
-| Extended Data Fig. 5 | `fig-s05` | g–i | `notebook/fig-s05.ipynb` | `fig-s05/g–i` |
-| Extended Data Fig. 5 | `fig-s05` | a–f | `scripts/hcp_example_panels.py` (needs HCP) | `fig-s05/a–f` |
-| Extended Data Fig. 6 | `fig-s06` | a–f | `notebook/fig-s06.ipynb` | `fig-s06/a–f` |
-| Extended Data Fig. 7 | `fig-s07` | a–f | `notebook/fig-s07.ipynb` | `fig-s07/a–f` |
-| Extended Data Fig. 8 | `fig-s08` | a–i | `notebook/fig-s08.ipynb` | `fig-s08/a–i` |
-| Extended Data Fig. 9 | `fig-s09` | a–f | `notebook/fig-s09.ipynb` | `fig-s09/a–f` |
-| Extended Data Fig. 10 | `fig-s10` | all | `notebook/fig-s10.ipynb` | `fig-s10/fig-s10` |
-| Supplementary Fig. 1 | `fig-s11` | all | `notebook/fig-s11.ipynb` | `fig-s11/fig-s11` |
-| Supplementary Fig. 2 | `fig-s12` | a–c | `notebook/fig-s12.ipynb` | `fig-s12/a–c` |
-| Supplementary Fig. 3 | `fig-s13` | a–c | `notebook/fig-s13.ipynb` | `fig-s13/a–c` |
-| Supplementary Fig. 4 | `fig-s14` | a, b | `notebook/fig-s14.ipynb` | `fig-s14/a, b` |
-| Supplementary Fig. 5 | `fig-s15` | a–f | `notebook/fig-s15-s16.ipynb` | `fig-s15/a–f` |
-| Supplementary Fig. 6 | `fig-s16` | all | `notebook/fig-s15-s16.ipynb` | `fig-s16/fig-s16` |
-| Supplementary Fig. 7 | `fig-s17` | a–e | `notebook/fig-s17.ipynb` | `fig-s17/a–e` |
-| Supplementary Fig. 8 | `fig-s18` | a–d | `notebook/fig-s18.ipynb` | `fig-s18/a–d` |
-| Supplementary Fig. 9 | `fig-s19` | all | `notebook/fig-s19.ipynb` | `fig-s19/fig-s19` |
-| Supplementary Fig. 10 | `fig-s20` | a–l | `notebook/fig-s20.ipynb` | `fig-s20/a–l` |
-| Supplementary Fig. 11 | `fig-s21` | g–i | `notebook/fig-s21.ipynb` | `fig-s21/g–i` |
-| Supplementary Fig. 11 | `fig-s21` | a–f | `scripts/hcp_example_panels.py` (needs HCP) | `fig-s21/a–f` |
-| Supplementary Fig. 12 | `fig-s22` | a–f | `notebook/fig-s22.ipynb` | `fig-s22/a–f` |
-| Supplementary Fig. 13 | `fig-s23` | all | `notebook/fig-s23.ipynb` | `fig-s23/fig-s23` |
-| Supplementary Fig. 14 | `fig-s24` | all | `notebook/fig-s24.ipynb` | `fig-s24/fig-s24` |
+| Fig. 2 | `fig-02` | all | `notebooks/fig-02.ipynb` | `fig-02/fig-02` |
+| Fig. 3 | `fig-03` | a–d | `notebooks/fig-03.ipynb` | `fig-03/a–d` |
+| Fig. 4 | `fig-04` | a–i | `notebooks/fig-04.ipynb` | `fig-04/a–i` |
+| Fig. 5 | `fig-05` | a–f | `notebooks/fig-05.ipynb` | `fig-05/a–f` |
+| Fig. 6 | `fig-06` | all | `notebooks/fig-06.ipynb` | `fig-06/fig-06` |
+| Fig. S1 | `fig-s01` | all | `notebooks/fig-s01.ipynb` | `fig-s01/fig-s01` |
+| Fig. S2 | `fig-s02` | all | `notebooks/fig-s02.ipynb` | `fig-s02/fig-s02` |
+| Fig. S3 | `fig-s03` | all | `notebooks/fig-s03.ipynb` | `fig-s03/fig-s03` |
+| Fig. S4 | `fig-s04` | a–l | `notebooks/fig-s04.ipynb` | `fig-s04/a–l` |
+| Fig. S5 | `fig-s05` | g–i | `notebooks/fig-s05.ipynb` | `fig-s05/g–i` |
+| Fig. S5 | `fig-s05` | a–f | `scripts/hcp_example_panels.py` (needs HCP) | `fig-s05/a–f` |
+| Fig. S6 | `fig-s06` | a–f | `notebooks/fig-s06.ipynb` | `fig-s06/a–f` |
+| Fig. S7 | `fig-s07` | a–f | `notebooks/fig-s07.ipynb` | `fig-s07/a–f` |
+| Fig. S8 | `fig-s08` | a–i | `notebooks/fig-s08.ipynb` | `fig-s08/a–i` |
+| Fig. S9 | `fig-s09` | all | `notebooks/fig-s09.ipynb` | `fig-s09/fig-s09` |
+| Fig. S10 | `fig-s10` | a–f | `notebooks/fig-s10.ipynb` | `fig-s10/a–f` |
+| Fig. S11 | `fig-s11` | a–c | `notebooks/fig-s11.ipynb` | `fig-s11/a–c` |
+| Fig. S12 | `fig-s12` | a–c | `notebooks/fig-s12.ipynb` | `fig-s12/a–c` |
+| Fig. S13 | `fig-s13` | a, b | `notebooks/fig-s13.ipynb` | `fig-s13/a, b` |
+| Fig. S14 | `fig-s14` | a–f | `notebooks/fig-s14-s15.ipynb` | `fig-s14/a–f` |
+| Fig. S15 | `fig-s15` | all | `notebooks/fig-s14-s15.ipynb` | `fig-s15/fig-s15` |
+| Fig. S16 | `fig-s16` | a–e | `notebooks/fig-s16.ipynb` | `fig-s16/a–e` |
+| Fig. S17 | `fig-s17` | all | `notebooks/fig-s17.ipynb` | `fig-s17/fig-s17` |
+| Fig. S18 | `fig-s18` | a–d | `notebooks/fig-s18.ipynb` | `fig-s18/a–d` |
+| Fig. S19 | `fig-s19` | all | `notebooks/fig-s19.ipynb` | `fig-s19/fig-s19` |
+| Fig. S20 | `fig-s20` | a–l | `notebooks/fig-s20.ipynb` | `fig-s20/a–l` |
+| Fig. S21 | `fig-s21` | g–i | `notebooks/fig-s21.ipynb` | `fig-s21/g–i` |
+| Fig. S21 | `fig-s21` | a–f | `scripts/hcp_example_panels.py` (needs HCP) | `fig-s21/a–f` |
+| Fig. S22 | `fig-s22` | a–f | `notebooks/fig-s22.ipynb` | `fig-s22/a–f` |
+| Fig. S23 | `fig-s23` | all | `notebooks/fig-s23.ipynb` | `fig-s23/fig-s23` |
+| Fig. S24 | `fig-s24` | all | `notebooks/fig-s24.ipynb` | `fig-s24/fig-s24` |
 
 Each notebook runs in under 30 s; the brain-surface panels (fig-01 c, d,
 fig-s04, fig-s20) need the headless Chrome installed above.
@@ -243,7 +243,7 @@ In the flux and traffic diagrams, the width of a hypercube edge is
 proportional to its flux or traffic, and the shaft of a biplot arrow
 (top-right panel) has the width of a flux (or traffic) of 0.04/`scale`
 s<sup>-1</sup>, where `scale` is the argument of `plot_pca_by_task`: 0.001
-s<sup>-1</sup> in fig-02 and 0.002 s<sup>-1</sup> in fig-s10.
+s<sup>-1</sup> in fig-02 and 0.002 s<sup>-1</sup> in fig-s17.
 
 ## Determinism
 
@@ -262,6 +262,18 @@ matplotlib version.
 
 ## Changes
 
+- **v1.2.0:** matches the Physical Review E submission.
+  - The stationary-distribution bootstrap (`scripts/bootstrap_stationary.py`,
+    `data/stationary_bootstrap.h5`) now weights each resampled state by
+    the time spent in it, as the point estimate does; it counted visits
+    before, which centred the resamples on a different distribution and
+    reversed the model comparison in Fig. S10(c,d). No other dataset changes.
+  - Figure IDs follow the Supplemental Material of the Physical Review E
+    submission (Figs. S1–S24); the notebooks move to `notebooks/` and the
+    plotting module is renamed `plots.py`.
+  - Figure changes: per-task markers in Figs. S13(b) and S16(a,b,e), no
+    values on the Fig. 5(a–c) matrices, the local field written as η in
+    Fig. S10(f), and biplot labels placed clear of the arrows.
 - **v1.1.1:** fixes the parcel order of the HCP data (the v1.1.0 release
   was tagged before this fix and does not contain it). The data are in the
   Schaefer 17-network order but were labeled and drawn in the 7-network

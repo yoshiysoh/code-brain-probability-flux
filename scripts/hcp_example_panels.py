@@ -19,7 +19,11 @@ import numpy as np
 
 matplotlib.use("Agg")
 
-import brain_probability_flux.plotting as bpp
+import brain_probability_flux.plots as bpp
+
+# House style from the repo root, by path (python.md § matplotlibrc).
+ROOT = Path(__file__).resolve().parents[1]
+matplotlib.rc_file(ROOT / "matplotlibrc")  # house style, by path
 
 log = logging.getLogger(__name__)
 

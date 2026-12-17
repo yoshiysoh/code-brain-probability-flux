@@ -69,7 +69,7 @@ def plot_network(
     arrowsize=10,
     edge_width_scale=1.0,
     arrow_rad=0.1,
-    font_size=12,
+    font_size=None,
     font_color="w",
     font_family="sans-serif",
     font_weight="normal",
@@ -251,7 +251,9 @@ def plot_network(
             pos,
             ax=ax,
             labels=labels,
-            font_size=font_size,
+            font_size=(
+                plt.rcParams["font.size"] if font_size is None else font_size
+            ),
             font_color=font_color,
             font_family=font_family,
             font_weight=font_weight,

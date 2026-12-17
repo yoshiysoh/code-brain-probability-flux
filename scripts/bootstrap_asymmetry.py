@@ -1,5 +1,5 @@
 """Bootstrap the asymmetry ratio of the inferred network for 4 to 6
-clusters (fig-s14).
+clusters (fig. S13).
 
 The tree is cut into K = 4, 5, 6 clusters; for each task the couplings are
 inferred by least squares (Arrhenius), and the ratio of the Frobenius
@@ -26,7 +26,7 @@ import numpy as np
 
 matplotlib.use("Agg")
 
-import brain_probability_flux.plotting as bpp
+import brain_probability_flux.plots as bpp
 from brain_probability_flux.analyzer import (
     PFA,
     transition_rate_to_network_parameters_lstsq,
