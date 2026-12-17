@@ -108,7 +108,10 @@ def test_aggregates_round_trip(tmp_path):
 
 
 def test_to_atlas_order_moves_each_parcel_to_its_7network_index():
-    from brain_probability_flux.plotting import SCHAEFER100_17N_TO_7N, to_atlas_order
+    from brain_probability_flux.plotting import (
+        SCHAEFER100_17N_TO_7N,
+        to_atlas_order,
+    )
 
     assert sorted(SCHAEFER100_17N_TO_7N.tolist()) == list(range(100))
     values = np.arange(100)

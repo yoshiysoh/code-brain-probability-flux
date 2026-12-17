@@ -620,7 +620,9 @@ def yeo_networks():
     )
     unique = names[np.sort(np.unique(names, return_index=True)[1])]
     to_id = {name: i for i, name in enumerate(unique)}
-    return np.array([to_id[name] for name in names[SCHAEFER100_17N_TO_7N]]), unique
+    return np.array(
+        [to_id[name] for name in names[SCHAEFER100_17N_TO_7N]]
+    ), unique
 
 
 def network_profile(cluster_inds, network_ids, num_networks=7):
